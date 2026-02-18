@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duka Manager - Kenya</title>
+    
+    <!-- Firebase Realtime Database -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+            transition: 0.5s;
+        }
+
+        .splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .splash-subtitle {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .splash-kenya {
+            margin-top: 20px;
+            font-size: 24px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: #f5f5f5;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .shop-name {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .date-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .greeting {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            padding: 20px;
+            margin-top: -30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px 10px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-ksh {
+            font-size: 14px;
+            color: #27ae60;
+        }
+
+        /* Sections */
+        .section {
+            background: white;
+            margin: 15px 20px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .section-title span {
+            font-size: 18px;
+        }
+
+        .view-all {
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        /* List Items */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-info h4 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .item-info p {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .item-amount {
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        .item-amount.expense {
+            color: #e74c3c;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 20px;
+            box-shadow: 0 -2px 20px rgba(0,0,0,0.1);
+            border-top-left-radius: 25px;
+            border-top-right-radius: 25px;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #999;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+        }
+
+        .nav-icon {
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 11px;
+        }
+
+        /* Pages */
+        .page {
+            display: none;
+            padding-bottom: 80px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Admin Hidden Icon */
+        .admin-trigger {
+            width: 40px;
+            height: 40px;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            padding: 20px;
+            color: white;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .admin-panel.active {
+            display: block;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333;
+        }
+
+        .admin-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .admin-close {
+            font-size: 30px;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        .admin-section {
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .admin-section h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .admin-input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid #333;
+            background: #2a2a2a;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+        }
+
+        .admin-btn {
+            width: 100%;
+            padding: 15px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .admin-btn.delete {
+            background: #e74c3c;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+
+        /* Hidden Class */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splash">
+        <div class="splash-title">🇰🇪 Duka</div>
+        <div class="splash-subtitle">Manager</div>
+        <div class="splash-kenya">Kenya • KSH</div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header with Hidden Admin Trigger -->
+        <div class="header">
+            <div class="header-top">
+                <div class="shop-name">Duka Manager</div>
+                <div class="admin-trigger" id="adminTrigger" onclick="openAdminPanel()">
+                    <span style="font-size: 20px;">👤</span>
+                </div>
+            </div>
+            <div class="greeting" id="greeting"></div>
+            <div class="date-badge" id="currentDate"></div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🛒</div>
+                <div class="stat-label">Sales Today</div>
+                <div class="stat-value" id="todaySales">0</div>
+                <div class="stat-ksh" id="salesAmount">KSH 0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-label">Expenses</div>
+                <div class="stat-value" id="todayExpenses">0</div>
+                <div class="stat-ksh" id="expensesAmount">KSH 0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-label">Net Profit</div>
+                <div class="stat-value" id="netProfit">0</div>
+                <div class="stat-ksh" id="profitAmount">KSH 0</div>
+            </div>
+        </div>
+
+        <!-- Pages -->
+        
+        <!-- Home Page -->
+        <div class="page active" id="homePage">
+            <!-- Recent Orders -->
+            <div class="section">
+                <div class="section-title">
+                    <span>🛒 Recent Orders</span>
+                    <span class="view-all" onclick="switchPage('ordersPage')">View All →</span>
+                </div>
+                <div id="recentOrders">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Recent Expenses -->
+            <div class="section">
+                <div class="section-title">
+                    <span>💰 Recent Expenses</span>
+                    <span class="view-all" onclick="switchPage('expensesPage')">View All →</span>
+                </div>
+                <div id="recentExpenses">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Low Stock Alert -->
+            <div class="section">
+                <div class="section-title">
+                    <span>📦 Low Stock Alert</span>
+                    <span class="view-all" onclick="switchPage('stockPage')">View All →</span>
+                </div>
+                <div id="lowStock">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Page -->
+        <div class="page" id="ordersPage">
+            <div class="section">
+                <div class="section-title">
+                    <span>🛒 All Orders</span>
+                </div>
+                <div id="allOrders">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses Page -->
+        <div class="page" id="expensesPage">
+            <div class="section">
+                <div class="section-title">
+                    <span>💰 All Expenses</span>
+                </div>
+                <div id="allExpenses">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Page -->
+        <div class="page" id="stockPage">
+            <div class="section">
+                <div class="section-title">
+                    <span>📦 Current Stock</span>
+                </div>
+                <div id="allStock">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchPage('homePage')">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-label">Home</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('ordersPage')">
+                <div class="nav-icon">🛒</div>
+                <div class="nav-label">Orders</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('expensesPage')">
+                <div class="nav-icon">💰</div>
+                <div class="nav-label">Expenses</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('stockPage')">
+                <div class="nav-icon">📦</div>
+                <div class="nav-label">Stock</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel (Hidden) -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <div class="admin-title">🔐 Admin Panel</div>
+            <div class="admin-close" onclick="closeAdminPanel()">✕</div>
+        </div>
+
+        <!-- Add Order -->
+        <div class="admin-section">
+            <h3>➕ Add New Order</h3>
+            <input type="text" class="admin-input" id="orderCustomer" placeholder="Customer Name">
+            <input type="number" class="admin-input" id="orderAmount" placeholder="Amount (KSH)">
+            <input type="text" class="admin-input" id="orderItem" placeholder="Items (e.g., 2kg Sugar)">
+            <button class="admin-btn" onclick="addOrder()">Save Order</button>
+        </div>
+
+        <!-- Add Expense -->
+        <div class="admin-section">
+            <h3>➕ Add New Expense</h3>
+            <input type="text" class="admin-input" id="expenseTitle" placeholder="Expense Title">
+            <input type="number" class="admin-input" id="expenseAmount" placeholder="Amount (KSH)">
+            <input type="text" class="admin-input" id="expenseCategory" placeholder="Category (e.g., Transport)">
+            <button class="admin-btn" onclick="addExpense()">Save Expense</button>
+        </div>
+
+        <!-- Update Stock -->
+        <div class="admin-section">
+            <h3>📦 Update Stock</h3>
+            <input type="text" class="admin-input" id="productName" placeholder="Product Name">
+            <input type="number" class="admin-input" id="productQuantity" placeholder="Quantity">
+            <input type="text" class="admin-input" id="productUnit" placeholder="Unit (kg, pcs, l)">
+            <input type="number" class="admin-input" id="lowStockAlert" placeholder="Low Stock Alert (e.g., 10)">
+            <button class="admin-btn" onclick="addProduct()">Update Stock</button>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="admin-section">
+            <h3>⚠️ Danger Zone</h3>
+            <button class="admin-btn delete" onclick="clearTodayData()">Clear Today's Data</button>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Config - REPLACE WITH YOURS
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyB2mQNeygEwdWFCnHJnw9wlqHWKmXlfe38",
+  authDomain: "taptap-377d9.firebaseapp.com",
+  databaseURL: "https://taptap-377d9-default-rtdb.firebaseio.com",
+  projectId: "taptap-377d9",
+  storageBucket: "taptap-377d9.firebasestorage.app",
+  messagingSenderId: "146364410143",
+  appId: "1:146364410143:web:3ce902bdcaeb954091682a",
+  measurementId: "G-LRJ2TK7CDH"
+};
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Hide splash screen after 2 seconds
+        setTimeout(() => {
+            document.getElementById('splash').classList.add('hidden');
+        }, 2000);
+
+        // Set greeting based on time
+        function setGreeting() {
+            const hour = new Date().getHours();
+            let greeting = '';
+            if (hour < 12) greeting = 'Good Morning';
+            else if (hour < 17) greeting = 'Good Afternoon';
+            else greeting = 'Good Evening';
+            
+            document.getElementById('greeting').textContent = greeting + ', 👋';
+        }
+
+        // Set current date
+        function setCurrentDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-KE', options);
+        }
+
+        // Get today's date in YYYY-MM-DD
+        function getTodayDate() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // Switch between pages
+        function switchPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId).classList.add('active');
+            
+            // Update nav active state
+            document.querySelectorAll('.nav-item').forEach((item, index) => {
+                item.classList.remove('active');
+            });
+            
+            // Set active nav based on page
+            const navIndex = ['homePage', 'ordersPage', 'expensesPage', 'stockPage'].indexOf(pageId);
+            if (navIndex !== -1) {
+                document.querySelectorAll('.nav-item')[navIndex].classList.add('active');
+            }
+
+            // Load page data
+            if (pageId === 'ordersPage') loadAllOrders();
+            if (pageId === 'expensesPage') loadAllExpenses();
+            if (pageId === 'stockPage') loadAllStock();
+        }
+
+        // Admin Panel
+        function openAdminPanel() {
+            document.getElementById('adminPanel').classList.add('active');
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('adminPanel').classList.remove('active');
+        }
+
+        // Add Order (Admin)
+        function addOrder() {
+            const customer = document.getElementById('orderCustomer').value;
+            const amount = document.getElementById('orderAmount').value;
+            const items = document.getElementById('orderItem').value;
+
+            if (!customer || !amount || !items) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const today = getTodayDate();
+            const orderId = db.ref().child('orders').push().key;
+
+            const order = {
+                id: orderId,
+                customer: customer,
+                amount: parseFloat(amount),
+                items: items,
+                date: today,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            db.ref('orders/' + orderId).set(order)
+                .then(() => {
+                    alert('✅ Order added successfully!');
+                    // Clear form
+                    document.getElementById('orderCustomer').value = '';
+                    document.getElementById('orderAmount').value = '';
+                    document.getElementById('orderItem').value = '';
+                    closeAdminPanel();
+                    loadHomeData();
+                })
+                .catch(error => alert('Error: ' + error));
+        }
+
+        // Add Expense (Admin)
+        function addExpense() {
+            const title = document.getElementById('expenseTitle').value;
+            const amount = document.getElementById('expenseAmount').value;
+            const category = document.getElementById('expenseCategory').value;
+
+            if (!title || !amount || !category) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const today = getTodayDate();
+            const expenseId = db.ref().child('expenses').push().key;
+
+            const expense = {
+                id: expenseId,
+                title: title,
+                amount: parseFloat(amount),
+                category: category,
+                date: today,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            db.ref('expenses/' + expenseId).set(expense)
+                .then(() => {
+                    alert('✅ Expense added successfully!');
+                    // Clear form
+                    document.getElementById('expenseTitle').value = '';
+                    document.getElementById('expenseAmount').value = '';
+                    document.getElementById('expenseCategory').value = '';
+                    closeAdminPanel();
+                    loadHomeData();
+                })
+                .catch(error => alert('Error: ' + error));
+        }
+
+        // Add Product (Admin)
+        function addProduct() {
+            const name = document.getElementById('productName').value;
+            const quantity = document.getElementById('productQuantity').value;
+            const unit = document.getElementById('productUnit').value;
+            const alertAt = document.getElementById('lowStockAlert').value;
+
+            if (!name || !quantity || !unit || !alertAt) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const productId = db.ref().child('products').push().key;
+
+            const product = {
+                id: productId,
+                name: name,
+                quantity: parseFloat(quantity),
+                unit: unit,
+                alertAt: parseFloat(alertAt),
+                lastUpdated: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            db.ref('products/' + productId).set(product)
+                .then(() => {
+                    alert('✅ Stock updated successfully!');
+                    // Clear form
+                    document.getElementById('productName').value = '';
+                    document.getElementById('productQuantity').value = '';
+                    document.getElementById('productUnit').value = '';
+                    document.getElementById('lowStockAlert').value = '';
+                    closeAdminPanel();
+                    loadHomeData();
+                })
+                .catch(error => alert('Error: ' + error));
+        }
+
+        // Delete item (Admin function - can be called from anywhere)
+        function deleteItem(type, id) {
+            if (confirm('Delete this item? This cannot be undone!')) {
+                db.ref(type + '/' + id).remove()
+                    .then(() => {
+                        alert('✅ Deleted successfully!');
+                        // Reload current page
+                        const activePage = document.querySelector('.page.active').id;
+                        if (activePage === 'homePage') loadHomeData();
+                        if (activePage === 'ordersPage') loadAllOrders();
+                        if (activePage === 'expensesPage') loadAllExpenses();
+                        if (activePage === 'stockPage') loadAllStock();
+                    });
+            }
+        }
+
+        // Clear today's data (Admin)
+        function clearTodayData() {
+            if (confirm('⚠️ Clear ALL today\'s orders and expenses? This cannot be undone!')) {
+                const today = getTodayDate();
+                
+                // Get all today's orders and delete
+                db.ref('orders').orderByChild('date').equalTo(today).once('value', (snapshot) => {
+                    snapshot.forEach(child => {
+                        child.ref.remove();
+                    });
+                });
+
+                // Get all today's expenses and delete
+                db.ref('expenses').orderByChild('date').equalTo(today).once('value', (snapshot) => {
+                    snapshot.forEach(child => {
+                        child.ref.remove();
+                    });
+                });
+
+                alert('✅ Today\'s data cleared!');
+                closeAdminPanel();
+                loadHomeData();
+            }
+        }
+
+        // Load Home Page Data
+        function loadHomeData() {
+            const today = getTodayDate();
+
+            // Load recent orders (last 5)
+            db.ref('orders').orderByChild('date').equalTo(today).limitToLast(5).on('value', (snapshot) => {
+                const orders = [];
+                snapshot.forEach(child => orders.push(child.val()));
+                
+                const container = document.getElementById('recentOrders');
+                if (orders.length === 0) {
+                    container.innerHTML = '<div class="loading">No orders today</div>';
+                } else {
+                    let html = '';
+                    let total = 0;
+                    orders.reverse().forEach(order => {
+                        total += order.amount;
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${order.customer}</h4>
+                                    <p>${order.items}</p>
+                                </div>
+                                <div class="item-amount">KSH ${order.amount}</div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                    document.getElementById('todaySales').textContent = orders.length;
+                    document.getElementById('salesAmount').textContent = `KSH ${total}`;
+                }
+            });
+
+            // Load recent expenses (last 5)
+            db.ref('expenses').orderByChild('date').equalTo(today).limitToLast(5).on('value', (snapshot) => {
+                const expenses = [];
+                snapshot.forEach(child => expenses.push(child.val()));
+                
+                const container = document.getElementById('recentExpenses');
+                if (expenses.length === 0) {
+                    container.innerHTML = '<div class="loading">No expenses today</div>';
+                } else {
+                    let html = '';
+                    let total = 0;
+                    expenses.reverse().forEach(expense => {
+                        total += expense.amount;
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${expense.title}</h4>
+                                    <p>${expense.category}</p>
+                                </div>
+                                <div class="item-amount expense">KSH ${expense.amount}</div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                    document.getElementById('todayExpenses').textContent = expenses.length;
+                    document.getElementById('expensesAmount').textContent = `KSH ${total}`;
+                    
+                    // Calculate net profit
+                    db.ref('orders').orderByChild('date').equalTo(today).once('value', (ordersSnap) => {
+                        let ordersTotal = 0;
+                        ordersSnap.forEach(child => ordersTotal += child.val().amount);
+                        const net = ordersTotal - total;
+                        document.getElementById('netProfit').textContent = ordersSnap.numChildren();
+                        document.getElementById('profitAmount').textContent = `KSH ${net}`;
+                    });
+                }
+            });
+
+            // Load low stock items
+            db.ref('products').on('value', (snapshot) => {
+                const products = [];
+                snapshot.forEach(child => {
+                    const product = child.val();
+                    if (product.quantity <= product.alertAt) {
+                        products.push(product);
+                    }
+                });
+                
+                const container = document.getElementById('lowStock');
+                if (products.length === 0) {
+                    container.innerHTML = '<div class="loading">All stock is healthy ✅</div>';
+                } else {
+                    let html = '';
+                    products.forEach(product => {
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${product.name}</h4>
+                                    <p>Alert at: ${product.alertAt} ${product.unit}</p>
+                                </div>
+                                <div class="item-amount expense">${product.quantity} ${product.unit}</div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                }
+            });
+        }
+
+        // Load all orders
+        function loadAllOrders() {
+            db.ref('orders').orderByChild('timestamp').limitToLast(50).on('value', (snapshot) => {
+                const orders = [];
+                snapshot.forEach(child => orders.push(child.val()));
+                
+                const container = document.getElementById('allOrders');
+                if (orders.length === 0) {
+                    container.innerHTML = '<div class="loading">No orders found</div>';
+                } else {
+                    let html = '';
+                    orders.reverse().forEach(order => {
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${order.customer}</h4>
+                                    <p>${order.items} • ${new Date(order.timestamp).toLocaleDateString()}</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="item-amount">KSH ${order.amount}</span>
+                                    <button onclick="deleteItem('orders', '${order.id}')" style="background: none; border: none; color: #e74c3c; font-size: 18px; cursor: pointer;">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                }
+            });
+        }
+
+        // Load all expenses
+        function loadAllExpenses() {
+            db.ref('expenses').orderByChild('timestamp').limitToLast(50).on('value', (snapshot) => {
+                const expenses = [];
+                snapshot.forEach(child => expenses.push(child.val()));
+                
+                const container = document.getElementById('allExpenses');
+                if (expenses.length === 0) {
+                    container.innerHTML = '<div class="loading">No expenses found</div>';
+                } else {
+                    let html = '';
+                    expenses.reverse().forEach(expense => {
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${expense.title}</h4>
+                                    <p>${expense.category} • ${new Date(expense.timestamp).toLocaleDateString()}</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="item-amount expense">KSH ${expense.amount}</span>
+                                    <button onclick="deleteItem('expenses', '${expense.id}')" style="background: none; border: none; color: #e74c3c; font-size: 18px; cursor: pointer;">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                }
+            });
+        }
+
+        // Load all stock
+        function loadAllStock() {
+            db.ref('products').on('value', (snapshot) => {
+                const products = [];
+                snapshot.forEach(child => products.push(child.val()));
+                
+                const container = document.getElementById('allStock');
+                if (products.length === 0) {
+                    container.innerHTML = '<div class="loading">No products in stock</div>';
+                } else {
+                    let html = '';
+                    products.forEach(product => {
+                        const isLow = product.quantity <= product.alertAt;
+                        html += `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <h4>${product.name}</h4>
+                                    <p>Alert at: ${product.alertAt} ${product.unit}</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="item-amount ${isLow ? 'expense' : ''}">${product.quantity} ${product.unit}</span>
+                                    <button onclick="deleteItem('products', '${product.id}')" style="background: none; border: none; color: #e74c3c; font-size: 18px; cursor: pointer;">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                }
+            });
+        }
+
+        // Initialize
+        window.onload = function() {
+            setGreeting();
+            setCurrentDate();
+            loadHomeData();
+        };
+    </script>
+</body>
+</html>
